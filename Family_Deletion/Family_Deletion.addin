@@ -1,0 +1,14 @@
+<RevitAddIns>
+    <AddIn Type="Application">
+        <Name>Family_Deletion</Name>
+        <Assembly>Family_Deletion\Family_Deletion.dll</Assembly>
+        <AddInId>ED5D23CB-646E-495A-84D2-D98A5DE898D3</AddInId>
+        <FullClassName>Family_Deletion.Application</FullClassName>
+        <VendorId>Development</VendorId>
+        <VendorDescription></VendorDescription>
+    </AddIn>
+    <ManifestSettings>
+        <UseRevitContext>False</UseRevitContext>
+        <ContextName>Family_Deletion</ContextName>
+    </ManifestSettings>
+</RevitAddIns>

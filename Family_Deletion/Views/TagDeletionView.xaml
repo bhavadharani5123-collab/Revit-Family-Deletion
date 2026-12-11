@@ -1,0 +1,722 @@
+<Window
+    x:Class="Family_Deletion.Views.TagDeletionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:viewModel="clr-namespace:Family_Deletion.ViewModels"
+    xmlns:models="clr-namespace:Family_Deletion.Models"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance viewModel:TagDeletionViewModel}"
+    ResizeMode="CanResizeWithGrip"
+    WindowStartupLocation="CenterScreen"
+    Title="Tag Family Deletion"
+    MinHeight="520" MinWidth="660"
+    Height="640" Width="760"
+    Background="#1A1A2E"
+    FontFamily="Segoe UI">
+
+    <Window.Resources>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLOUR PALETTE
+             ═══════════════════════════════════════════════════════════════════ -->
+        <SolidColorBrush x:Key="BgBase"         Color="#1A1A2E"/>
+        <SolidColorBrush x:Key="BgPanel"        Color="#20203A"/>
+        <SolidColorBrush x:Key="BgCard"         Color="#2A2A45"/>
+        <SolidColorBrush x:Key="BgCardHover"    Color="#333355"/>
+        <SolidColorBrush x:Key="BgSymbol"       Color="#232338"/>
+        <SolidColorBrush x:Key="BgSymbolHover"  Color="#2C2C4A"/>
+        <SolidColorBrush x:Key="AccentRed"      Color="#E05C6C"/>
+        <SolidColorBrush x:Key="AccentRedHover" Color="#FF6B7A"/>
+        <SolidColorBrush x:Key="AccentRedDim"   Color="#5A1E28"/>
+        <SolidColorBrush x:Key="AccentBlue"     Color="#5B8CFF"/>
+        <SolidColorBrush x:Key="AccentGray"     Color="#4A4A6A"/>
+        <SolidColorBrush x:Key="TreeLine"       Color="#3A3A58"/>
+        <SolidColorBrush x:Key="TextPrimary"    Color="#E8E8F4"/>
+        <SolidColorBrush x:Key="TextSecondary"  Color="#8888AA"/>
+        <SolidColorBrush x:Key="TextMuted"      Color="#505070"/>
+        <SolidColorBrush x:Key="BorderColor"    Color="#3A3A58"/>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EXPAND / COLLAPSE TOGGLE BUTTON (chevron arrow)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style x:Key="ExpanderToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Width"           Value="20"/>
+            <Setter Property="Height"          Value="20"/>
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Focusable"       Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent" Width="20" Height="20">
+                            <!-- Down chevron (▼ when expanded, ▶ when collapsed) -->
+                            <Path x:Name="Arrow"
+                                  Data="M 5,7 L 10,13 L 15,7"
+                                  Stroke="{StaticResource TextSecondary}"
+                                  StrokeThickness="1.8"
+                                  StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <!-- Rotate to ▶ when collapsed -->
+                                <Setter TargetName="Arrow" Property="Data"
+                                        Value="M 7,5 L 13,10 L 7,15"/>
+                                <Setter TargetName="Arrow" Property="Stroke"
+                                        Value="{StaticResource TextMuted}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Arrow" Property="Stroke"
+                                        Value="{StaticResource TextPrimary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             TRI-STATE CHECK BOX  (family level — can be indeterminate)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style x:Key="TriCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="IsThreeState"    Value="True"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd"
+                                Width="16" Height="16"
+                                CornerRadius="3"
+                                BorderThickness="1.5"
+                                BorderBrush="{StaticResource AccentGray}"
+                                Background="Transparent">
+                            <!-- Grid allows multiple overlapping children -->
+                            <Grid>
+                                <!-- Checkmark (true) -->
+                                <Path x:Name="Check"
+                                      Data="M 2.5,8 L 6,11.5 L 13.5,4"
+                                      Stroke="White" StrokeThickness="1.8"
+                                      StrokeLineJoin="Round"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Visibility="Collapsed"/>
+                                <!-- Dash (indeterminate) -->
+                                <Rectangle x:Name="Dash"
+                                           Width="8" Height="2"
+                                           Fill="White"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd"    Property="Background"   Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Bd"    Property="BorderBrush"  Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Check" Property="Visibility"   Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="{x:Null}">
+                                <!-- Indeterminate -->
+                                <Setter TargetName="Bd"   Property="Background"   Value="{StaticResource AccentRedDim}"/>
+                                <Setter TargetName="Bd"   Property="BorderBrush"  Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Dash" Property="Visibility"   Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource AccentRedHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             REGULAR CHECK BOX  (symbol / type level)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style x:Key="SymbolCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd"
+                                Width="14" Height="14"
+                                CornerRadius="2"
+                                BorderThickness="1.5"
+                                BorderBrush="{StaticResource AccentGray}"
+                                Background="Transparent">
+                            <Path x:Name="Check"
+                                  Data="M 2,7 L 5,10.5 L 12,3"
+                                  Stroke="White" StrokeThickness="1.6"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd"    Property="Background"  Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Bd"    Property="BorderBrush" Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Check" Property="Visibility"  Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource AccentRedHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             TREE VIEW ITEM — shared container for both levels.
+             IsExpanded binds with FallbackValue=False so symbol items
+             (which have no IsExpanded property) just stay collapsed.
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style x:Key="TagTreeItemStyle" TargetType="TreeViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="0"/>
+            <Setter Property="IsExpanded"
+                    Value="{Binding IsExpanded, Mode=TwoWay, FallbackValue=False}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <StackPanel>
+                            <!-- ── Header row ─────────────────────────────── -->
+                            <ContentPresenter x:Name="PART_Header"
+                                              ContentSource="Header"
+                                              HorizontalAlignment="Stretch"/>
+                            <!-- ── Children area with left connector line ─── -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>  <!-- line column -->
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Vertical connector line drawn on left edge -->
+                                <Rectangle Grid.Column="0"
+                                           x:Name="VLine"
+                                           Width="1"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Stretch"
+                                           Fill="{StaticResource TreeLine}"
+                                           Visibility="Collapsed"/>
+
+                                <!-- Child items -->
+                                <ItemsPresenter x:Name="ItemsHost"
+                                                Grid.Column="1"
+                                                Visibility="Collapsed"/>
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="VLine"     Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="VLine" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             TREE VIEW — transparent shell
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style TargetType="TreeView">
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeView">
+                        <ScrollViewer CanContentScroll="False"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      Background="Transparent">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             TOOLBAR BUTTON STYLES
+             ═══════════════════════════════════════════════════════════════════ -->
+        <Style x:Key="DangerButton" TargetType="Button">
+            <Setter Property="Background"      Value="{StaticResource AccentRed}"/>
+            <Setter Property="Foreground"      Value="White"/>
+            <Setter Property="FontSize"        Value="13"/>
+            <Setter Property="FontWeight"      Value="SemiBold"/>
+            <Setter Property="Padding"         Value="18,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{StaticResource AccentRedHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{StaticResource AccentGray}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#BF3A4A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButton" TargetType="Button">
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="Foreground"      Value="{StaticResource TextSecondary}"/>
+            <Setter Property="FontSize"        Value="11"/>
+            <Setter Property="Padding"         Value="10,5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush"     Value="{StaticResource AccentGray}"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="5"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{StaticResource BgCard}"/>
+                                <Setter Property="Foreground"
+                                        Value="{StaticResource TextPrimary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- TriState master checkbox in toolbar -->
+        <Style x:Key="MasterCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Cursor"       Value="Hand"/>
+            <Setter Property="Foreground"   Value="{StaticResource TextSecondary}"/>
+            <Setter Property="FontSize"     Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="Bd" Width="16" Height="16" CornerRadius="3"
+                                    BorderThickness="1.5"
+                                    BorderBrush="{StaticResource AccentGray}"
+                                    Background="Transparent"
+                                    Margin="0,0,7,0">
+                                <Path x:Name="Check"
+                                      Data="M 2.5,8 L 6,11.5 L 13.5,4"
+                                      Stroke="White" StrokeThickness="1.8"
+                                      StrokeLineJoin="Round"
+                                      Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd"    Property="Background"  Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Bd"    Property="BorderBrush" Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="Check" Property="Visibility"  Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource AccentRedHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         ROOT LAYOUT
+         ════════════════════════════════════════════════════════════════════════ -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>   <!-- Header           -->
+            <RowDefinition Height="Auto"/>   <!-- Toolbar          -->
+            <RowDefinition Height="*"/>      <!-- Tree             -->
+            <RowDefinition Height="Auto"/>   <!-- Footer / Actions -->
+        </Grid.RowDefinitions>
+
+        <!-- ════════════════════════════════════════════════════════════════════
+             ROW 0 — HEADER BANNER
+             ════════════════════════════════════════════════════════════════════ -->
+        <Border Grid.Row="0"
+                Background="{StaticResource BgPanel}"
+                BorderBrush="{StaticResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="20,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Icon + title -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource AccentRedDim}"
+                            CornerRadius="8" Padding="8,6" Margin="0,0,14,0">
+                        <TextBlock Text="🏷" FontSize="22" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Tag Family Deletion"
+                                   FontSize="18" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="Select families or individual types — then delete them and all placed instances."
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Expand / Collapse toolbar buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal"
+                            VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource GhostButton}"
+                            Content="⊞  Expand All"
+                            Command="{Binding ExpandAllCommand}"
+                            Margin="0,0,6,0"/>
+                    <Button Style="{StaticResource GhostButton}"
+                            Content="⊟  Collapse All"
+                            Command="{Binding CollapseAllCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ════════════════════════════════════════════════════════════════════
+             ROW 1 — TOOLBAR  (Select All + status badge)
+             ════════════════════════════════════════════════════════════════════ -->
+        <Border Grid.Row="1"
+                Background="{StaticResource BgPanel}"
+                BorderBrush="{StaticResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="20,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Select All checkbox -->
+                <CheckBox Grid.Column="0"
+                          Style="{StaticResource MasterCheckBoxStyle}"
+                          Command="{Binding SelectAllCommand}"
+                          IsChecked="{Binding SelectAll, Mode=OneWay}"
+                          Content="Select All"/>
+
+                <!-- Legend -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <!-- Family checkbox legend -->
+                    <Border Background="{StaticResource AccentRedDim}" CornerRadius="4"
+                            Padding="8,3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="10" Height="10" CornerRadius="2"
+                                    Background="{StaticResource AccentRed}" Margin="0,0,5,0"/>
+                            <TextBlock Text="Family" FontSize="10"
+                                       Foreground="{StaticResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+                    <!-- Symbol checkbox legend -->
+                    <Border Background="{StaticResource BgCard}" CornerRadius="4"
+                            BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                            Padding="8,3">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="9" Height="9" CornerRadius="2"
+                                    BorderBrush="{StaticResource AccentRed}" BorderThickness="1.5"
+                                    Margin="0,0,5,0"/>
+                            <TextBlock Text="Type" FontSize="10"
+                                       Foreground="{StaticResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Status badge -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource BgCard}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="12" Padding="12,4">
+                    <TextBlock Text="{Binding StatusText}"
+                               FontSize="11"
+                               Foreground="{StaticResource TextSecondary}"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ════════════════════════════════════════════════════════════════════
+             ROW 2 — TAG FAMILY TREE
+             ════════════════════════════════════════════════════════════════════ -->
+        <Grid Grid.Row="2" Margin="12,8,12,8">
+
+            <!-- Empty-state overlay (DataTrigger shows when count = 0) -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding TagFamilies.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="🔍" FontSize="44" HorizontalAlignment="Center"/>
+                <TextBlock Text="No tag families found in this document."
+                           Foreground="{StaticResource TextMuted}" FontSize="13"
+                           HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            </StackPanel>
+
+            <!-- ── THE TREE VIEW ─────────────────────────────────────────── -->
+            <TreeView ItemsSource="{Binding TagFamilies}"
+                      ItemContainerStyle="{StaticResource TagTreeItemStyle}"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      VirtualizingPanel.IsVirtualizing="True">
+
+                <TreeView.ItemTemplate>
+                    <!-- ══════════════════════════════════════════════════════
+                         HIERARCHICAL TEMPLATE
+                         Parent  = TagFamilyItem  (top node)
+                         Child   = TagSymbolItem   (leaf node / sub-type)
+                         ══════════════════════════════════════════════════════ -->
+                    <HierarchicalDataTemplate DataType="{x:Type models:TagFamilyItem}"
+                                              ItemsSource="{Binding Symbols}">
+
+                        <!-- ╔═══════════════════════════════════════════════╗
+                             ║  FAMILY ROW  (parent node)                    ║
+                             ╚═══════════════════════════════════════════════╝ -->
+                        <Border x:Name="FamilyBd"
+                                Background="{StaticResource BgCard}"
+                                CornerRadius="7"
+                                Margin="0,3,4,0"
+                                Padding="10,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <!-- Expand arrow -->
+                                    <ColumnDefinition Width="22"/>
+                                    <!-- Tri-state checkbox -->
+                                    <ColumnDefinition Width="22"/>
+                                    <!-- Tag icon -->
+                                    <ColumnDefinition Width="24"/>
+                                    <!-- Family name + category -->
+                                    <ColumnDefinition Width="*"/>
+                                    <!-- Type count badge -->
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Expand / Collapse chevron button -->
+                                <ToggleButton Grid.Column="0"
+                                              Style="{StaticResource ExpanderToggleStyle}"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                              VerticalAlignment="Center"/>
+
+                                <!-- Tri-state family checkbox -->
+                                <CheckBox Grid.Column="1"
+                                          Style="{StaticResource TriCheckBoxStyle}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,4,0"/>
+
+                                <!-- Category icon label -->
+                                <Border Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,6,0">
+                                    <TextBlock Text="🏷" FontSize="14"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+
+                                <!-- Family name + category name -->
+                                <StackPanel Grid.Column="3"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding FamilyName}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock Text="{Binding CategoryName}"
+                                               FontSize="10.5"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+
+                                <!-- Type-count pill (e.g. "3 type(s)") -->
+                                <Border Grid.Column="4"
+                                        VerticalAlignment="Center"
+                                        Background="{StaticResource BgPanel}"
+                                        BorderBrush="{StaticResource BorderColor}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="9,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Symbols.Count}"
+                                                   FontSize="12" FontWeight="Bold"
+                                                   Foreground="{StaticResource AccentRed}"/>
+                                        <TextBlock Text=" type(s)"
+                                                   FontSize="10.5"
+                                                   Foreground="{StaticResource TextMuted}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- ══════════════════════════════════════════════════
+                             HOVER TRIGGER on the family row border
+                             ══════════════════════════════════════════════════ -->
+                        <HierarchicalDataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="FamilyBd" Property="BorderBrush"
+                                        Value="{StaticResource AccentRed}"/>
+                                <Setter TargetName="FamilyBd" Property="BorderThickness"
+                                        Value="1"/>
+                            </DataTrigger>
+                        </HierarchicalDataTemplate.Triggers>
+
+                        <!-- ╔═══════════════════════════════════════════════╗
+                             ║  SYMBOL ROW TEMPLATE  (child / leaf node)     ║
+                             ╚═══════════════════════════════════════════════╝ -->
+                        <HierarchicalDataTemplate.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:TagSymbolItem}">
+                                <Border x:Name="SymBd"
+                                        Background="{StaticResource BgSymbol}"
+                                        CornerRadius="5"
+                                        Margin="0,2,4,0"
+                                        Padding="8,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <!-- Connector graphic (└──) -->
+                                            <ColumnDefinition Width="30"/>
+                                            <!-- Checkbox -->
+                                            <ColumnDefinition Width="20"/>
+                                            <!-- Type name -->
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Connector lines: └─── -->
+                                        <Grid Grid.Column="0" VerticalAlignment="Center">
+                                            <!-- Horizontal dash -->
+                                            <Rectangle Height="1" Width="14"
+                                                       Fill="{StaticResource TreeLine}"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center"/>
+                                            <!-- Small corner dot -->
+                                            <Ellipse Width="4" Height="4"
+                                                     Fill="{StaticResource AccentGray}"
+                                                     HorizontalAlignment="Right"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,12,0"/>
+                                        </Grid>
+
+                                        <!-- Symbol checkbox -->
+                                        <CheckBox Grid.Column="1"
+                                                  Style="{StaticResource SymbolCheckBoxStyle}"
+                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  Margin="0,0,8,0"
+                                                  VerticalAlignment="Center"/>
+
+                                        <!-- Type name -->
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding TypeName}"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Highlight selected symbol rows -->
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="SymBd" Property="Background"
+                                                Value="{StaticResource AccentRedDim}"/>
+                                        <Setter TargetName="SymBd" Property="BorderBrush"
+                                                Value="{StaticResource AccentRed}"/>
+                                        <Setter TargetName="SymBd" Property="BorderThickness"
+                                                Value="1"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </HierarchicalDataTemplate.ItemTemplate>
+
+                    </HierarchicalDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </Grid>
+
+        <!-- ════════════════════════════════════════════════════════════════════
+             ROW 3 — FOOTER / ACTIONS
+             ════════════════════════════════════════════════════════════════════ -->
+        <Border Grid.Row="3"
+                Background="{StaticResource BgPanel}"
+                BorderBrush="{StaticResource BorderColor}"
+                BorderThickness="0,1,0,0"
+                Padding="20,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Warning label -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚠" Foreground="#FFAA33" FontSize="14"
+                               VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Foreground="{StaticResource TextMuted}" FontSize="11"
+                               VerticalAlignment="Center">
+                        <Run Text="Checked families are fully deleted. Partial checks delete only selected types."/>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- Cancel -->
+                <Button Grid.Column="1"
+                        Style="{StaticResource GhostButton}"
+                        Content="Cancel"
+                        IsCancel="True"
+                        Padding="14,7"/>
+
+                <!-- Delete -->
+                <Button Grid.Column="3"
+                        Style="{StaticResource DangerButton}"
+                        Content="🗑  Delete Selected"
+                        Command="{Binding DeleteSelectedCommand}"/>
+            </Grid>
+        </Border>
+
+    </Grid>
+</Window>
